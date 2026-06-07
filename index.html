@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Riza Fauji | Interactive Portfolio</title>
+<title>Riza Fauji | Interactive Electrical Portfolio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <style>
@@ -101,7 +101,6 @@ input{
   25%,75%{opacity:0;}
 }
 
-/* DINO */
 #gameBox{
   margin-top:15px;
   border:1px solid #00ff99;
@@ -140,19 +139,6 @@ input{
 #score{ right:10px; }
 #highscore{ left:10px; }
 
-.line{
-  height:2px;
-  background:#00ff99;
-  margin:20px 0;
-  animation:lineMove 1.2s linear infinite;
-}
-
-@keyframes lineMove{
-  0%{transform:translateX(-100%);}
-  100%{transform:translateX(100%);}
-}
-
-/* SCADA */
 .scada-box{
   margin-top:10px;
   padding:10px;
@@ -184,6 +170,170 @@ input{
   color:red;
   animation:blink 0.6s infinite;
 }
+
+/* K3 MODAL */
+#k3Modal{
+  display:none;
+  position:fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  background:rgba(0,0,0,0.95);
+  z-index:888;
+  overflow-y:auto;
+  padding:20px;
+  box-sizing:border-box;
+}
+
+.k3-box{
+  max-width:900px;
+  margin:auto;
+  border:1px solid #00ff99;
+  padding:20px;
+  font-family:monospace;
+}
+
+.k3-title{
+  font-size:18px;
+  color:#00ff99;
+  margin-bottom:15px;
+  border-bottom:1px solid #00ff99;
+  padding-bottom:8px;
+}
+
+.k3-tabs{
+  display:flex;
+  gap:10px;
+  margin-bottom:15px;
+}
+
+.k3-tab{
+  background:black;
+  border:1px solid #00ff99;
+  color:#00ff99;
+  font-family:monospace;
+  padding:5px 18px;
+  cursor:pointer;
+  font-size:14px;
+}
+
+.k3-tab.active{
+  background:#00ff99;
+  color:black;
+  font-weight:bold;
+}
+
+.k3-form{ display:none; }
+.k3-form.active{ display:block; }
+
+.k3-field{
+  margin-bottom:10px;
+}
+
+.k3-field label{
+  display:block;
+  font-size:12px;
+  color:#00ff99;
+  margin-bottom:3px;
+  opacity:0.8;
+}
+
+.k3-field input,
+.k3-field textarea{
+  width:100%;
+  background:black;
+  border:1px solid #00ff99;
+  color:#00ff99;
+  font-family:monospace;
+  font-size:13px;
+  padding:5px 8px;
+  box-sizing:border-box;
+}
+
+.k3-field textarea{
+  resize:vertical;
+  min-height:55px;
+}
+
+.k3-grid-2{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+
+.k3-grid-4{
+  display:grid;
+  grid-template-columns:2fr 1fr 1fr 1fr;
+  gap:8px;
+}
+
+.k3-step-card{
+  border:1px solid #00ff99;
+  padding:10px;
+  margin-bottom:10px;
+}
+
+.k3-step-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:8px;
+  font-size:12px;
+  opacity:0.8;
+}
+
+.k3-btn-del{
+  background:none;
+  border:1px solid red;
+  color:red;
+  font-family:monospace;
+  cursor:pointer;
+  font-size:11px;
+  padding:2px 8px;
+}
+
+.k3-btn-add{
+  width:100%;
+  background:none;
+  border:1px dashed #00ff99;
+  color:#00ff99;
+  font-family:monospace;
+  cursor:pointer;
+  padding:7px;
+  font-size:13px;
+  margin-bottom:12px;
+}
+
+.k3-btn-add:hover{ background:#002b1a; }
+
+.k3-btn-gen{
+  width:100%;
+  background:#00ff99;
+  border:none;
+  color:black;
+  font-family:monospace;
+  font-size:15px;
+  font-weight:bold;
+  padding:10px;
+  cursor:pointer;
+  margin-top:5px;
+}
+
+.k3-btn-gen:hover{ background:#00cc77; }
+
+.k3-btn-close{
+  background:none;
+  border:1px solid #00ff99;
+  color:#00ff99;
+  font-family:monospace;
+  cursor:pointer;
+  padding:5px 16px;
+  font-size:13px;
+  margin-bottom:15px;
+}
+
+.risk-low{ color:#00ff99; font-weight:bold; }
+.risk-med{ color:yellow; font-weight:bold; }
+.risk-high{ color:red; font-weight:bold; }
 </style>
 </head>
 
@@ -201,7 +351,6 @@ input{
 
 <div>Public IP: <span id="ip">Loading...</span></div>
 <div>Visits: <span id="visits">0</span></div>
-
 
 <b>Professional Summary</b>
 <div style="margin:15px 0 25px 0; max-width:700px; line-height:1.6;">
@@ -231,6 +380,7 @@ Electrical Engineering graduate with industrial internship experience, focused o
 
 <a href="#" onclick="startGame()">🎮 Dino Game</a>
 <a href="#" onclick="showTools()">⚡ Electrical Tools</a>
+<a href="#" onclick="showK3()">🦺 K3 Tools (JSA & HIRARC)</a>
 </div>
 
 <div class="terminal">
@@ -247,30 +397,80 @@ Electrical Engineering graduate with industrial internship experience, focused o
 </div>
 </div>
 
-<script>
+<!-- K3 MODAL -->
+<div id="k3Modal">
+  <div class="k3-box">
+    <div class="k3-title">🦺 K3 TOOLS — JSA & HIRARC Generator</div>
+    <button class="k3-btn-close" onclick="closeK3()">✕ Tutup</button>
 
+    <div class="k3-tabs">
+      <button class="k3-tab active" onclick="switchK3Tab('jsa')">JSA</button>
+      <button class="k3-tab" onclick="switchK3Tab('hirarc')">HIRARC</button>
+    </div>
+
+    <!-- JSA FORM -->
+    <div id="k3-jsa" class="k3-form active">
+      <div class="k3-grid-2">
+        <div class="k3-field"><label>Nama Proyek / Lokasi</label><input id="jsa-project" type="text" placeholder="Contoh: Pabrik A - Lantai 2"></div>
+        <div class="k3-field"><label>Tanggal</label><input id="jsa-date" type="date"></div>
+      </div>
+      <div class="k3-grid-2">
+        <div class="k3-field"><label>Nama Pekerja / Tim</label><input id="jsa-worker" type="text" placeholder="Nama pekerja"></div>
+        <div class="k3-field"><label>Supervisor</label><input id="jsa-supervisor" type="text" placeholder="Nama supervisor"></div>
+      </div>
+      <div class="k3-field"><label>Nama Pekerjaan / Task</label><input id="jsa-task" type="text" placeholder="Deskripsi pekerjaan yang dianalisis"></div>
+      <div class="k3-grid-2">
+        <div class="k3-field"><label>Departemen</label><input id="jsa-dept" type="text" placeholder="Departemen / Divisi"></div>
+        <div class="k3-field"><label>APD yang Diperlukan</label><input id="jsa-ppe" type="text" placeholder="Helm, sarung tangan, dll"></div>
+      </div>
+      <div style="margin:12px 0 6px; font-size:13px; opacity:0.8;">▶ Langkah-langkah Pekerjaan</div>
+      <div id="jsa-steps"></div>
+      <button class="k3-btn-add" onclick="addJsaStep()">+ Tambah Langkah</button>
+      <button class="k3-btn-gen" onclick="generateJSA()">⬇ Download JSA (.docx)</button>
+    </div>
+
+    <!-- HIRARC FORM -->
+    <div id="k3-hirarc" class="k3-form">
+      <div class="k3-grid-2">
+        <div class="k3-field"><label>Nama Proyek / Area</label><input id="h-project" type="text" placeholder="Nama proyek atau area kerja"></div>
+        <div class="k3-field"><label>Tanggal</label><input id="h-date" type="date"></div>
+      </div>
+      <div class="k3-grid-2">
+        <div class="k3-field"><label>Dibuat Oleh</label><input id="h-author" type="text" placeholder="Nama pembuat laporan"></div>
+        <div class="k3-field"><label>Direview Oleh</label><input id="h-reviewer" type="text" placeholder="Nama reviewer"></div>
+      </div>
+      <div class="k3-field"><label>Aktivitas / Proses</label><input id="h-activity" type="text" placeholder="Aktivitas yang dianalisis hazardnya"></div>
+      <div style="margin:12px 0 6px; font-size:13px; opacity:0.8;">▶ Identifikasi Bahaya</div>
+      <div id="hirarc-rows"></div>
+      <button class="k3-btn-add" onclick="addHirarcRow()">+ Tambah Bahaya</button>
+      <button class="k3-btn-gen" onclick="generateHIRARC()">⬇ Download HIRARC (.docx)</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/docx/9.5.0/docx.umd.min.js"></script>
+
+<script>
 /* INTRO */
 let introSeq=["HELLO","3","2","1"];
 let idx=0;
 let introText=document.getElementById("introText");
-
 let introInterval=setInterval(()=>{
-idx++;
-if(idx<introSeq.length){
-introText.textContent=introSeq[idx];
-}else{
-clearInterval(introInterval);
-document.getElementById("intro").style.display="none";
-document.getElementById("main").style.display="block";
-document.body.style.overflow="auto";
-startBarLoop();
-}
+  idx++;
+  if(idx<introSeq.length){
+    introText.textContent=introSeq[idx];
+  }else{
+    clearInterval(introInterval);
+    document.getElementById("intro").style.display="none";
+    document.getElementById("main").style.display="block";
+    document.body.style.overflow="auto";
+    startBarLoop();
+  }
 },800);
 
 /* CLOCK */
 setInterval(()=>{
-document.getElementById("clock").textContent=
-"Local Time: "+new Date().toLocaleTimeString();
+  document.getElementById("clock").textContent="Local Time: "+new Date().toLocaleTimeString();
 },1000);
 
 /* VISITS */
@@ -280,117 +480,95 @@ localStorage.setItem("riza_visits",visits);
 document.getElementById("visits").textContent=visits;
 
 /* IP */
-window.addEventListener("load", function(){
-fetch("https://api.ipify.org?format=json")
-.then(res=>res.json())
-.then(data=>{
-document.getElementById("ip").textContent=data.ip;
-})
-.catch(()=>{
-document.getElementById("ip").textContent="Unavailable";
-});
+window.addEventListener("load",function(){
+  fetch("https://api.ipify.org?format=json")
+  .then(res=>res.json())
+  .then(data=>{document.getElementById("ip").textContent=data.ip;})
+  .catch(()=>{document.getElementById("ip").textContent="Unavailable";});
 });
 
-/* SKILL ANIMATION */
+/* SKILL BARS */
 function startBarLoop(){
-document.querySelectorAll(".fill").forEach((bar,i)=>{
-let max=parseInt(bar.dataset.value);
-let current=0;
-let dir=1;
-setInterval(()=>{
-current+=dir*0.4;
-if(current>=max) dir=-1;
-if(current<=max-15) dir=1;
-bar.style.width=current+"%";
-},20+(i*5));
-});
+  document.querySelectorAll(".fill").forEach((bar,i)=>{
+    let max=parseInt(bar.dataset.value);
+    let current=0,dir=1;
+    setInterval(()=>{
+      current+=dir*0.4;
+      if(current>=max) dir=-1;
+      if(current<=max-15) dir=1;
+      bar.style.width=current+"%";
+    },20+(i*5));
+  });
 }
 
 /* TERMINAL */
 const input=document.getElementById("command");
 const output=document.getElementById("output");
-
 input.addEventListener("keydown",function(e){
-if(e.key==="Enter"){
-let cmd=input.value.trim().toLowerCase();
-output.innerHTML+="<div>user@riza:~$ "+cmd+"</div>";
-input.value="";
-
-switch(cmd){
-case "dino": startGame(); break;
-case "tools": showTools(); break;
-case "loadcalc": kalkulator1Phase(); break;
-case "3phase": kalkulator3Phase(); break;
-case "vdrop": hitungVdrop(); break;
-case "hirac": hiracTool(); break;
-case "scada": scadaSim(); break;
-case "clear": output.innerHTML=""; break;
-default: output.innerHTML+="<div>Perintah tidak ditemukan</div>";
-}
-}
+  if(e.key==="Enter"){
+    let cmd=input.value.trim().toLowerCase();
+    output.innerHTML+="<div>user@riza:~$ "+cmd+"</div>";
+    input.value="";
+    switch(cmd){
+      case "dino": startGame(); break;
+      case "tools": showTools(); break;
+      case "k3": showK3(); break;
+      case "loadcalc": kalkulator1Phase(); break;
+      case "3phase": kalkulator3Phase(); break;
+      case "vdrop": hitungVdrop(); break;
+      case "hirac": hiracTool(); break;
+      case "scada": scadaSim(); break;
+      case "clear": output.innerHTML=""; break;
+      default: output.innerHTML+="<div>Perintah tidak ditemukan. Coba: tools | k3 | dino | clear</div>";
+    }
+  }
 });
 
 function showTools(){
-output.innerHTML+=`
-<div>=== Electrical Tools ===</div>
+  output.innerHTML+=`<div>=== Electrical Tools ===</div>
 <div onclick="kalkulator1Phase()" style="cursor:pointer;">loadcalc  - Hitung Daya 1 Phase</div>
 <div onclick="kalkulator3Phase()" style="cursor:pointer;">3phase    - Hitung Daya 3 Phase</div>
 <div onclick="hitungVdrop()" style="cursor:pointer;">vdrop     - Hitung Voltage Drop</div>
-<div onclick="hiracTool()" style="cursor:pointer;">hirac     - Risk Assessment</div>
+<div onclick="hiracTool()" style="cursor:pointer;">hirac     - Risk Assessment (quick)</div>
 <div onclick="scadaSim()" style="cursor:pointer;">scada     - Panel SCADA Industri</div>
-`;
+<div onclick="showK3()" style="cursor:pointer;">k3        - JSA & HIRARC Generator (.docx)</div>`;
 }
 
-/* TOOLS */
 function kalkulator1Phase(){
-let v=prompt("Masukkan Tegangan (Volt):");
-let i=prompt("Masukkan Arus (Ampere):");
-if(v && i){
-output.innerHTML+=`<div>Daya = ${v*i} Watt</div>`;
-}
+  let v=prompt("Masukkan Tegangan (Volt):");
+  let i=prompt("Masukkan Arus (Ampere):");
+  if(v&&i) output.innerHTML+=`<div>Daya = ${v*i} Watt</div>`;
 }
 
 function kalkulator3Phase(){
-let v=prompt("Masukkan Tegangan Line (Volt):");
-let i=prompt("Masukkan Arus Line (Ampere):");
-let pf=prompt("Masukkan Faktor Daya (0 - 1):");
-if(v && i && pf){
-let p=1.732*v*i*pf;
-output.innerHTML+=`<div>Total Daya 3 Phase = ${p.toFixed(2)} Watt</div>`;
-}
+  let v=prompt("Masukkan Tegangan Line (Volt):");
+  let i=prompt("Masukkan Arus Line (Ampere):");
+  let pf=prompt("Masukkan Faktor Daya (0-1):");
+  if(v&&i&&pf) output.innerHTML+=`<div>Total Daya 3 Phase = ${(1.732*v*i*pf).toFixed(2)} Watt</div>`;
 }
 
 function hitungVdrop(){
-let l=prompt("Panjang Kabel (meter):");
-let i=prompt("Arus (Ampere):");
-let r=prompt("Resistansi per meter (Ohm):");
-if(l && i && r){
-output.innerHTML+=`<div>Voltage Drop = ${(l*i*r).toFixed(2)} Volt</div>`;
-}
+  let l=prompt("Panjang Kabel (meter):");
+  let i=prompt("Arus (Ampere):");
+  let r=prompt("Resistansi per meter (Ohm):");
+  if(l&&i&&r) output.innerHTML+=`<div>Voltage Drop = ${(l*i*r).toFixed(2)} Volt</div>`;
 }
 
 function hiracTool(){
-let p=prompt("Probabilitas (1-5):");
-let s=prompt("Severity (1-5):");
-if(p && s){
-let risk=p*s;
-let level=risk>=15?"TINGGI":risk>=8?"SEDANG":"RENDAH";
-output.innerHTML+=`<div>Risk Score: ${risk}</div>`;
-output.innerHTML+=`<div>Level Risiko: ${level}</div>`;
-}
+  let p=prompt("Probabilitas (1-5):");
+  let s=prompt("Severity (1-5):");
+  if(p&&s){
+    let risk=p*s;
+    let level=risk>=15?"TINGGI":risk>=8?"SEDANG":"RENDAH";
+    output.innerHTML+=`<div>Risk Score: ${risk} | Level: ${level}</div>`;
+  }
 }
 
 /* SCADA */
-let scadaInterval=null;
-let pumpOn=false;
-let flow=0;
-let tank=0;
-
+let scadaInterval=null,pumpOn=false,flow=0,tank=0;
 function scadaSim(){
-if(scadaInterval) return;
-
-output.innerHTML+=`
-<div class="scada-box">
+  if(scadaInterval) return;
+  output.innerHTML+=`<div class="scada-box">
 <div><b>=== PANEL SCADA ===</b></div>
 <div id="pumpStatus">Pump: OFF</div>
 <div id="flowStatus">Flow Rate: 0 L/min</div>
@@ -398,43 +576,24 @@ output.innerHTML+=`
 <div id="alarmBox" class="alarm">Status: Normal</div>
 <button onclick="togglePump()">Toggle Pump</button>
 <div id="ladderBox">PLC: --| |----( )--</div>
-</div>
-`;
-
-scadaInterval=setInterval(updateScada,500);
+</div>`;
+  scadaInterval=setInterval(updateScada,500);
 }
 
 function togglePump(){
-pumpOn=!pumpOn;
-document.getElementById("pumpStatus").innerText=
-"Pump: "+(pumpOn?"ON":"OFF");
+  pumpOn=!pumpOn;
+  document.getElementById("pumpStatus").innerText="Pump: "+(pumpOn?"ON":"OFF");
 }
 
 function updateScada(){
-if(pumpOn){
-flow=Math.min(flow+Math.random()*8,100);
-tank=Math.min(tank+flow*0.02,100);
-}else{
-flow=Math.max(flow-5,0);
-tank=Math.max(tank-2,0);
-}
-
-document.getElementById("flowStatus").innerText=
-"Flow Rate: "+flow.toFixed(1)+" L/min";
-
-document.getElementById("tankFill").style.height=tank+"%";
-
-let alarm=document.getElementById("alarmBox");
-if(flow>90){
-alarm.innerText="ALARM: Flow Terlalu Tinggi!";
-alarm.classList.add("red");
-}else{
-alarm.innerText="Status: Normal";
-alarm.classList.remove("red");
-}
-
-document.getElementById("ladderBox").innerText=
-pumpOn?"PLC: --| |----(ON)--":"PLC: --|/|----(OFF)--";
+  if(pumpOn){flow=Math.min(flow+Math.random()*8,100);tank=Math.min(tank+flow*0.02,100);}
+  else{flow=Math.max(flow-5,0);tank=Math.max(tank-2,0);}
+  document.getElementById("flowStatus").innerText="Flow Rate: "+flow.toFixed(1)+" L/min";
+  document.getElementById("tankFill").style.height=tank+"%";
+  let alarm=document.getElementById("alarmBox");
+  if(flow>90){alarm.innerText="ALARM: Flow Terlalu Tinggi!";alarm.classList.add("red");}
+  else{alarm.innerText="Status: Normal";alarm.classList.remove("red");}
+  document.getElementById("ladderBox").innerText=pumpOn?"PLC: --| |----(ON)--":"PLC: --|/|----(OFF)--";
 }
 
 /* DINO */
@@ -443,76 +602,212 @@ const dino=document.getElementById("dino");
 const cactus=document.getElementById("cactus");
 const scoreEl=document.getElementById("score");
 const highEl=document.getElementById("highscore");
-
 let jumping=false,score=0,speed=5,gameInterval,scoreInterval;
 let highscore=localStorage.getItem("riza_highscore")||0;
 highEl.textContent="High: "+highscore;
 
 function jump(){
-if(jumping)return;
-jumping=true;
-let up=0;
-let jumpUp=setInterval(()=>{
-if(up>=70){
-clearInterval(jumpUp);
-let down=setInterval(()=>{
-if(up<=0){clearInterval(down);jumping=false;}
-up-=5;
-dino.style.bottom=up+"px";
-},20);
-}
-up+=5;
-dino.style.bottom=up+"px";
-},20);
+  if(jumping)return;
+  jumping=true;
+  let up=0;
+  let jumpUp=setInterval(()=>{
+    if(up>=70){
+      clearInterval(jumpUp);
+      let down=setInterval(()=>{
+        if(up<=0){clearInterval(down);jumping=false;}
+        up-=5;dino.style.bottom=up+"px";
+      },20);
+    }
+    up+=5;dino.style.bottom=up+"px";
+  },20);
 }
 
 document.addEventListener("keydown",function(e){
-if(gameBox.style.display==="block"){
-if(e.code==="Space"){e.preventDefault();jump();}
-}
+  if(gameBox.style.display==="block"&&e.code==="Space"){e.preventDefault();jump();}
 });
 
 function startGame(){
-if(gameInterval) clearInterval(gameInterval);
-if(scoreInterval) clearInterval(scoreInterval);
-
-gameBox.style.display="block";
-score=0;
-speed=5;
-scoreEl.textContent="Score: 0";
-
-gameInterval=setInterval(()=>{
-let cactusPos=cactus.offsetLeft;
-if(cactusPos<-20){
-cactus.style.right="-20px";
-speed+=0.5;
-}else{
-cactus.style.right=(parseInt(getComputedStyle(cactus).right))+speed+"px";
-}
-
-let dinoBottom=parseInt(getComputedStyle(dino).bottom);
-if(cactusPos<60 && cactusPos>0 && dinoBottom<20){
-stopGame();
-}
-},20);
-
-scoreInterval=setInterval(()=>{
-score++;
-scoreEl.textContent="Score: "+score;
-if(score>highscore){
-highscore=score;
-localStorage.setItem("riza_highscore",highscore);
-highEl.textContent="High: "+highscore;
-}
-},100);
+  if(gameInterval) clearInterval(gameInterval);
+  if(scoreInterval) clearInterval(scoreInterval);
+  gameBox.style.display="block";score=0;speed=5;scoreEl.textContent="Score: 0";
+  gameInterval=setInterval(()=>{
+    let cactusPos=cactus.offsetLeft;
+    if(cactusPos<-20){cactus.style.right="-20px";speed+=0.5;}
+    else{cactus.style.right=(parseInt(getComputedStyle(cactus).right))+speed+"px";}
+    let dinoBottom=parseInt(getComputedStyle(dino).bottom);
+    if(cactusPos<60&&cactusPos>0&&dinoBottom<20) stopGame();
+  },20);
+  scoreInterval=setInterval(()=>{
+    score++;scoreEl.textContent="Score: "+score;
+    if(score>highscore){highscore=score;localStorage.setItem("riza_highscore",highscore);highEl.textContent="High: "+highscore;}
+  },100);
 }
 
 function stopGame(){
-clearInterval(gameInterval);
-clearInterval(scoreInterval);
-gameBox.style.display="none";
+  clearInterval(gameInterval);clearInterval(scoreInterval);
+  gameBox.style.display="none";
+}
+
+/* =================== K3 TOOLS =================== */
+let jsaSteps=[],hirarcRows=[];
+
+function showK3(){
+  document.getElementById("k3Modal").style.display="block";
+  document.body.style.overflow="hidden";
+  document.getElementById("jsa-date").value=new Date().toISOString().split("T")[0];
+  document.getElementById("h-date").value=new Date().toISOString().split("T")[0];
+  if(jsaSteps.length===0) addJsaStep();
+  if(hirarcRows.length===0) addHirarcRow();
+}
+
+function closeK3(){
+  document.getElementById("k3Modal").style.display="none";
+  document.body.style.overflow="auto";
+}
+
+function switchK3Tab(t){
+  document.querySelectorAll(".k3-tab").forEach((b,i)=>{
+    b.classList.toggle("active",(i===0&&t==="jsa")||(i===1&&t==="hirarc"));
+  });
+  document.getElementById("k3-jsa").classList.toggle("active",t==="jsa");
+  document.getElementById("k3-hirarc").classList.toggle("active",t==="hirarc");
+}
+
+function addJsaStep(){
+  const id=Date.now();
+  jsaSteps.push(id);
+  const div=document.createElement("div");
+  div.className="k3-step-card";div.id="step-"+id;
+  div.innerHTML=`<div class="k3-step-header"><span>Langkah ${jsaSteps.length}</span><button class="k3-btn-del" onclick="removeJsaStep(${id})">Hapus</button></div>
+<div class="k3-field"><label>Uraian Langkah</label><input type="text" id="s-desc-${id}" placeholder="Deskripsi langkah pekerjaan"></div>
+<div class="k3-grid-2">
+  <div class="k3-field"><label>Potensi Bahaya</label><textarea id="s-hazard-${id}" placeholder="Bahaya yang mungkin terjadi"></textarea></div>
+  <div class="k3-field"><label>Tindakan Pencegahan</label><textarea id="s-control-${id}" placeholder="Langkah pencegahan / kontrol"></textarea></div>
+</div>`;
+  document.getElementById("jsa-steps").appendChild(div);
+}
+
+function removeJsaStep(id){
+  jsaSteps=jsaSteps.filter(s=>s!==id);
+  document.getElementById("step-"+id).remove();
+}
+
+function addHirarcRow(){
+  const id=Date.now();
+  hirarcRows.push(id);
+  const div=document.createElement("div");
+  div.className="k3-step-card";div.id="hrow-"+id;
+  div.innerHTML=`<div class="k3-step-header"><span>Bahaya ${hirarcRows.length}</span><button class="k3-btn-del" onclick="removeHRow(${id})">Hapus</button></div>
+<div class="k3-grid-2">
+  <div class="k3-field"><label>Identifikasi Bahaya</label><input type="text" id="h-haz-${id}" placeholder="Jenis bahaya"></div>
+  <div class="k3-field"><label>Potensi Kecelakaan</label><input type="text" id="h-acc-${id}" placeholder="Akibat yang mungkin terjadi"></div>
+</div>
+<div class="k3-grid-4">
+  <div class="k3-field"><label>Tindakan Pengendalian</label><input type="text" id="h-ctrl-${id}" placeholder="Kontrol yang ada"></div>
+  <div class="k3-field"><label>Likelihood (1-5)</label><input type="number" id="h-lik-${id}" min="1" max="5" value="2" oninput="calcRisk(${id})"></div>
+  <div class="k3-field"><label>Severity (1-5)</label><input type="number" id="h-sev-${id}" min="1" max="5" value="2" oninput="calcRisk(${id})"></div>
+  <div class="k3-field"><label>Risk Level</label><div id="h-risk-${id}" class="risk-low" style="padding:6px 0;font-size:13px;">Low (4)</div></div>
+</div>`;
+  document.getElementById("hirarc-rows").appendChild(div);
+}
+
+function removeHRow(id){
+  hirarcRows=hirarcRows.filter(r=>r!==id);
+  document.getElementById("hrow-"+id).remove();
+}
+
+function calcRisk(id){
+  const l=parseInt(document.getElementById("h-lik-"+id).value)||1;
+  const s=parseInt(document.getElementById("h-sev-"+id).value)||1;
+  const r=l*s;
+  const el=document.getElementById("h-risk-"+id);
+  let label=r<=4?"Low":r<=12?"Medium":"High";
+  el.textContent=label+" ("+r+")";
+  el.className=r<=4?"risk-low":r<=12?"risk-med":"risk-high";
+}
+
+function tv(v){return v||"-";}
+
+async function generateJSA(){
+  const {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,AlignmentType,WidthType,BorderStyle,ShadingType}=docx;
+  const b={style:BorderStyle.SINGLE,size:1,color:"009966"};
+  const brd={top:b,bottom:b,left:b,right:b};
+  const hs={fill:"003322",type:ShadingType.CLEAR};
+  const hdr=(t,w)=>new TableCell({borders:brd,shading:hs,width:{size:w,type:WidthType.DXA},margins:{top:80,bottom:80,left:120,right:120},children:[new Paragraph({children:[new TextRun({text:t,bold:true,color:"00ff99",size:20})]})]});
+  const cel=(t,w)=>new TableCell({borders:brd,width:{size:w,type:WidthType.DXA},margins:{top:80,bottom:80,left:120,right:120},children:[new Paragraph({children:[new TextRun({text:tv(t),size:20})]})]});
+
+  const infoRows=[
+    new TableRow({children:[hdr("Nama Proyek",2500),cel(document.getElementById("jsa-project").value,4780),hdr("Tanggal",2000),cel(document.getElementById("jsa-date").value,4500)]}),
+    new TableRow({children:[hdr("Nama Pekerja",2500),cel(document.getElementById("jsa-worker").value,4780),hdr("Supervisor",2000),cel(document.getElementById("jsa-supervisor").value,4500)]}),
+    new TableRow({children:[hdr("Nama Pekerjaan",2500),cel(document.getElementById("jsa-task").value,4780),hdr("Departemen",2000),cel(document.getElementById("jsa-dept").value,4500)]}),
+    new TableRow({children:[hdr("APD Diperlukan",2500),cel(document.getElementById("jsa-ppe").value,11780)]}),
+  ];
+
+  const stepHdr=new TableRow({children:[hdr("No.",500),hdr("Langkah Pekerjaan",3760),hdr("Potensi Bahaya",4760),hdr("Tindakan Pencegahan",4760)]});
+  const stepRows=jsaSteps.map((id,i)=>new TableRow({children:[
+    cel(String(i+1),500),
+    cel(document.getElementById("s-desc-"+id)?.value,3760),
+    cel(document.getElementById("s-hazard-"+id)?.value,4760),
+    cel(document.getElementById("s-control-"+id)?.value,4760),
+  ]}));
+
+  const doc=new Document({sections:[{properties:{page:{size:{width:15840,height:12240},orientation:"landscape",margin:{top:1080,right:1080,bottom:1080,left:1080}}},children:[
+    new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:80},children:[new TextRun({text:"JOB SAFETY ANALYSIS (JSA)",bold:true,size:32})]}),
+    new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:240},children:[new TextRun({text:"Analisis Keselamatan Pekerjaan",size:22,color:"888888"})]}),
+    new Table({width:{size:13780,type:WidthType.DXA},columnWidths:[2500,4780,2000,4500],rows:infoRows}),
+    new Paragraph({spacing:{before:240,after:120},children:[new TextRun({text:"Rincian Langkah Pekerjaan",bold:true,size:24})]}),
+    new Table({width:{size:13780,type:WidthType.DXA},columnWidths:[500,3760,4760,4760],rows:[stepHdr,...stepRows]}),
+    new Paragraph({spacing:{before:480},children:[new TextRun({text:"Tanda Tangan Pekerja: ____________________          Tanda Tangan Supervisor: ____________________",size:20})]}),
+  ]}]});
+
+  const blob=new Blob([await Packer.toBuffer(doc)],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Laporan_JSA.docx";a.click();
+}
+
+async function generateHIRARC(){
+  const {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,AlignmentType,WidthType,BorderStyle,ShadingType}=docx;
+  const b={style:BorderStyle.SINGLE,size:1,color:"009966"};
+  const brd={top:b,bottom:b,left:b,right:b};
+  const hs={fill:"003322",type:ShadingType.CLEAR};
+  const hdr=(t,w)=>new TableCell({borders:brd,shading:hs,width:{size:w,type:WidthType.DXA},margins:{top:80,bottom:80,left:120,right:120},children:[new Paragraph({children:[new TextRun({text:t,bold:true,color:"00ff99",size:20})]})]});
+  const cel=(t,w)=>new TableCell({borders:brd,width:{size:w,type:WidthType.DXA},margins:{top:80,bottom:80,left:120,right:120},children:[new Paragraph({children:[new TextRun({text:tv(t),size:20})]})]});
+
+  const infoRows=[
+    new TableRow({children:[hdr("Nama Proyek",2500),cel(document.getElementById("h-project").value,5280),hdr("Tanggal",2000),cel(document.getElementById("h-date").value,4000)]}),
+    new TableRow({children:[hdr("Dibuat Oleh",2500),cel(document.getElementById("h-author").value,5280),hdr("Direview Oleh",2000),cel(document.getElementById("h-reviewer").value,4000)]}),
+    new TableRow({children:[hdr("Aktivitas",2500),cel(document.getElementById("h-activity").value,11280)]}),
+  ];
+
+  const hdrRow=new TableRow({children:[hdr("No.",500),hdr("Identifikasi Bahaya",2500),hdr("Potensi Kecelakaan",2500),hdr("Pengendalian",2800),hdr("Likelihood",1000),hdr("Severity",1000),hdr("Score",800),hdr("Level",1680)]});
+  const dataRows=hirarcRows.map((id,i)=>{
+    const l=parseInt(document.getElementById("h-lik-"+id)?.value)||1;
+    const s=parseInt(document.getElementById("h-sev-"+id)?.value)||1;
+    const r=l*s;
+    const level=r<=4?"Low":r<=12?"Medium":"High";
+    const rc=r<=4?"00aa55":r<=12?"ffaa00":"cc0000";
+    return new TableRow({children:[
+      cel(String(i+1),500),
+      cel(document.getElementById("h-haz-"+id)?.value,2500),
+      cel(document.getElementById("h-acc-"+id)?.value,2500),
+      cel(document.getElementById("h-ctrl-"+id)?.value,2800),
+      cel(String(l),1000),cel(String(s),1000),cel(String(r),800),
+      new TableCell({borders:brd,width:{size:1680,type:WidthType.DXA},margins:{top:80,bottom:80,left:120,right:120},children:[new Paragraph({children:[new TextRun({text:level,bold:true,color:rc,size:20})]})]}),
+    ]});
+  });
+
+  const doc=new Document({sections:[{properties:{page:{size:{width:15840,height:12240},orientation:"landscape",margin:{top:1080,right:1080,bottom:1080,left:1080}}},children:[
+    new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:80},children:[new TextRun({text:"HAZARD IDENTIFICATION, RISK ASSESSMENT & RISK CONTROL (HIRARC)",bold:true,size:28})]}),
+    new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:240},children:[new TextRun({text:"Identifikasi Bahaya, Penilaian & Pengendalian Risiko",size:22,color:"888888"})]}),
+    new Table({width:{size:13780,type:WidthType.DXA},columnWidths:[2500,5280,2000,4000],rows:infoRows}),
+    new Paragraph({spacing:{before:240,after:120},children:[new TextRun({text:"Matriks Penilaian Risiko",bold:true,size:24})]}),
+    new Table({width:{size:13780,type:WidthType.DXA},columnWidths:[500,2500,2500,2800,1000,1000,800,1680],rows:[hdrRow,...dataRows]}),
+    new Paragraph({spacing:{before:200},children:[new TextRun({text:"Keterangan: Low = 1-4 | Medium = 5-12 | High = 13-25",size:18,color:"888888",italics:true})]}),
+    new Paragraph({spacing:{before:480},children:[new TextRun({text:"Tanda Tangan Pembuat: ____________________          Tanda Tangan Reviewer: ____________________",size:20})]}),
+  ]}]});
+
+  const blob=new Blob([await Packer.toBuffer(doc)],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Laporan_HIRARC.docx";a.click();
 }
 </script>
-
 </body>
 </html>
