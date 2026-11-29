@@ -57,7 +57,6 @@
         pointer-events:none;
         background:linear-gradient(180deg, rgba(1,5,3,.82) 0%, rgba(1,5,3,.45) 55%, rgba(1,5,3,0) 100%);
       }
-      .hero-overlay .prompt{ color:var(--green); font-size:13px; letter-spacing:.04em; }
       .hero-overlay h1{
         margin:2px 0 4px;
         font-size:clamp(30px, 5.4vw, 54px);
@@ -403,7 +402,6 @@
       <div id="scene" aria-label="Scene 3D: menara transmisi, transformator, dan panel kontrol listrik"></div>
 
       <div class="hero-overlay">
-        <div class="prompt">user@riza:~$ ./portfolio --mode=3d</div>
         <h1>Riza <span class="at">Fauji</span></h1>
         <p class="role">Interactive Electrical Portfolio</p>
         <p class="tagline">Electrical Engineering graduate — maintenance, safety compliance, system testing &amp; troubleshooting.</p>
@@ -844,7 +842,7 @@
       controls.minDistance = 7;
       controls.maxDistance = 55;
       controls.maxPolarAngle = Math.PI * 0.52;
-      controls.autoRotate = !reduced;
+      controls.autoRotate = true;
       controls.autoRotateSpeed = 0.7;
 
       /* ---------- lights ---------- */
@@ -1357,14 +1355,34 @@
       var btnRotate = document.getElementById("btn-rotate");
       var btnWire = document.getElementById("btn-wire");
       var btnSpark = document.getElementById("btn-spark");
+      /* Auto-rotate: ON secara default atas permintaan eksplisit pemilik
+         situs — SENGAJA tidak dimatikan oleh prefers-reduced-motion
+         (setting "hapus animasi" di HP pemilik sebelumnya membuat scene
+         terlihat diam). Saat user menyeret scene, putaran berhenti
+         sementara lalu lanjut sendiri beberapa detik setelah dilepas. */
+      var rotatePref = true;
+      var rotateResumeTimer = null;
       function setRotate(on) {
+        rotatePref = on;
         controls.autoRotate = on;
+        if (rotateResumeTimer !== null) { clearTimeout(rotateResumeTimer); rotateResumeTimer = null; }
         btnRotate.textContent = "Putar Otomatis: " + (on ? "ON" : "OFF");
         btnRotate.classList.toggle("active", on);
         btnRotate.setAttribute("aria-pressed", on ? "true" : "false");
       }
-      btnRotate.addEventListener("click", function () { setRotate(!controls.autoRotate); });
-      setRotate(!reduced);
+      btnRotate.addEventListener("click", function () { setRotate(!rotatePref); });
+      controls.addEventListener("start", function () {
+        if (rotateResumeTimer !== null) { clearTimeout(rotateResumeTimer); rotateResumeTimer = null; }
+        if (rotatePref) controls.autoRotate = false; // jeda selama user menyeret
+      });
+      controls.addEventListener("end", function () {
+        if (!rotatePref) return;
+        rotateResumeTimer = setTimeout(function () {
+          rotateResumeTimer = null;
+          if (rotatePref) controls.autoRotate = true; // lanjut muter sendiri
+        }, 2500);
+      });
+      setRotate(true);
       btnWire.addEventListener("click", function () {
         var on = btnWire.getAttribute("aria-pressed") !== "true";
         wireframeMats.forEach(function (m) { m.wireframe = on; });
