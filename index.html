@@ -1128,7 +1128,9 @@
       scene.add(sparks);
 
       /* ---------- petir (lightning strikes & arcs) ---------- */
-      var boltOn = !reduced;
+      /* Petir SELALU aktif atas permintaan pemilik situs — tidak dimatikan
+         oleh mode reduced-motion, supaya kilatnya selalu menyala. */
+      var boltOn = true;
       var boltGroup = new THREE.Group();
       scene.add(boltGroup);
       var boltFlash = new THREE.PointLight(0xcfe8ff, 0, 70, 1.5);
@@ -1157,7 +1159,7 @@
         }
         return pts;
       }
-      var bolt = { active: false, end: 0, next: 1.6, from: new THREE.Vector3(), to: new THREE.Vector3(), mid: new THREE.Vector3() };
+      var bolt = { active: false, end: 0, next: 0.8, from: new THREE.Vector3(), to: new THREE.Vector3(), mid: new THREE.Vector3() };
       function startStrike(t) {
         var kind = Math.random();
         if (kind < 0.5) {
@@ -1199,7 +1201,7 @@
         if (bolt.active) {
           if (t >= bolt.end) {
             bolt.active = false;
-            bolt.next = t + 1.4 + Math.random() * 3.2;
+            bolt.next = t + 0.7 + Math.random() * 1.8;
             boltLines.forEach(function (l) { l.material.opacity = 0; });
             boltFlash.intensity = 0;
           } else {
@@ -1281,7 +1283,7 @@
       /* Tur kamera otomatis: terbang bergantian ke tiap peralatan tanpa
          perlu klik — Semua → Menara → Transformator → Panel → Semua … */
       var TOUR_VIEWS = ["overview", "tower", "trafo", "panel"];
-      var TOUR_DWELL = 5.5; // detik diam di tiap sudut sebelum terbang lagi
+      var TOUR_DWELL = 3.0; // detik diam di tiap sudut sebelum terbang lagi (dipercepat atas permintaan pemilik)
       var tourIdx = 0;
       var tourTimer = 0;
       var camAnim = null;
@@ -1303,7 +1305,9 @@
       });
 
       /* ---------- scroll-driven camera ("4D": scene follows your scroll) ---------- */
-      var lastUserDrag = 0;
+      /* -Infinity: tur otomatis langsung jalan dari awal, tanpa menunggu
+         jeda anti-seret 6 detik di pembukaan. */
+      var lastUserDrag = -Infinity;
       var sectionViews = { tentang: "overview", keahlian: "trafo", tools: "panel", terminal: "tower", kontak: "overview" };
       if ("IntersectionObserver" in window) {
         var secIO = new IntersectionObserver(function (entries) {
@@ -1394,7 +1398,7 @@
           var t = elapsed;
 
           if (camAnim) {
-            camAnim.t += dt / 1.4;
+            camAnim.t += dt / 1.1;
             var k = camAnim.t >= 1 ? 1 : 1 - Math.pow(1 - camAnim.t, 3);
             camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, k);
             controls.target.lerpVectors(camAnim.fromTgt, camAnim.toTgt, k);
