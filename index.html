@@ -99,15 +99,6 @@
       }
       @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.35} }
 
-      .hero-controls{
-        position:absolute;
-        left:0; right:0; bottom:0;
-        padding:12px clamp(12px, 3vw, 32px) 16px;
-        background:linear-gradient(0deg, rgba(1,5,3,.88) 0%, rgba(1,5,3,.5) 60%, rgba(1,5,3,0) 100%);
-      }
-      .ctl-label{ font-size:11px; color:var(--muted); letter-spacing:.14em; text-transform:uppercase; margin:0 0 8px; }
-      .ctl-row{ display:flex; flex-wrap:wrap; gap:8px; }
-      .ctl-row + .ctl-row{ margin-top:8px; }
       button{
         font-family:var(--mono);
         min-height:44px;
@@ -123,8 +114,6 @@
       button:hover{ border-color:var(--green); }
       button.active{ background:var(--green); color:#00170c; font-weight:700; border-color:var(--green); }
       button:focus-visible, a:focus-visible, input:focus-visible{ outline:2px solid var(--green); outline-offset:2px; }
-      .hint{ margin:10px 0 0; font-size:12px; color:var(--muted); }
-      .hint b{ color:var(--green); font-weight:600; }
 
       /* ---------- LAYOUT ---------- */
       main{ max-width:1080px; margin:0 auto; padding:0 clamp(16px, 4vw, 40px) 40px; }
@@ -413,22 +402,6 @@
         <div id="hud-clock">--:--:--</div>
       </div>
 
-      <div class="hero-controls">
-        <p class="ctl-label">Sudut Kamera</p>
-        <div class="ctl-row" role="group" aria-label="Sudut kamera">
-          <button type="button" class="view-btn active" data-view="overview">Semua</button>
-          <button type="button" class="view-btn" data-view="tower">Menara Transmisi</button>
-          <button type="button" class="view-btn" data-view="trafo">Transformator</button>
-          <button type="button" class="view-btn" data-view="panel">Panel Kontrol</button>
-        </div>
-        <div class="ctl-row" role="group" aria-label="Mode tampilan">
-          <button type="button" id="btn-rotate" class="active" aria-pressed="true">Putar Otomatis: ON</button>
-          <button type="button" id="btn-wire" aria-pressed="false">Mode Kerangka: OFF</button>
-          <button type="button" id="btn-spark" aria-pressed="true">Percikan: ON</button>
-          <button type="button" id="btn-bolt" class="active" aria-pressed="true">Petir: ON</button>
-        </div>
-        <p class="hint"><b>Seret</b> untuk memutar · <b>cubit / scroll</b> untuk zoom · klik tombol di atas untuk terbang ke tiap peralatan.</p>
-      </div>
     </header>
 
     <main>
@@ -1305,10 +1278,17 @@
         trafo: { pos: [7.5, 5.2, 10.5], tgt: [0.5, 3.4, 1.5] },
         panel: { pos: [15.5, 4.2, 12.5], tgt: [10.5, 2.4, 5] }
       };
+      /* Tur kamera otomatis: terbang bergantian ke tiap peralatan tanpa
+         perlu klik — Semua → Menara → Transformator → Panel → Semua … */
+      var TOUR_VIEWS = ["overview", "tower", "trafo", "panel"];
+      var TOUR_DWELL = 5.5; // detik diam di tiap sudut sebelum terbang lagi
+      var tourIdx = 0;
+      var tourTimer = 0;
       var camAnim = null;
       function flyTo(name) {
         var v = VIEWS[name];
         if (!v) return;
+        tourTimer = 0; // penerbangan apa pun me-restart hitungan tur
         camAnim = {
           t: 0,
           fromPos: camera.position.clone(),
@@ -1317,14 +1297,6 @@
           toTgt: v3(v.tgt[0], v.tgt[1], v.tgt[2])
         };
       }
-      var viewBtns = document.querySelectorAll(".view-btn");
-      viewBtns.forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          viewBtns.forEach(function (b) { b.classList.remove("active"); });
-          btn.classList.add("active");
-          flyTo(btn.getAttribute("data-view"));
-        });
-      });
       renderer.domElement.addEventListener("pointerdown", function () {
         camAnim = null;
         lastUserDrag = performance.now();
@@ -1333,16 +1305,13 @@
       /* ---------- scroll-driven camera ("4D": scene follows your scroll) ---------- */
       var lastUserDrag = 0;
       var sectionViews = { tentang: "overview", keahlian: "trafo", tools: "panel", terminal: "tower", kontak: "overview" };
-      function setActiveViewBtn(name) {
-        viewBtns.forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-view") === name); });
-      }
       if ("IntersectionObserver" in window) {
         var secIO = new IntersectionObserver(function (entries) {
           entries.forEach(function (en) {
             if (!en.isIntersecting) return;
             if (performance.now() - lastUserDrag < 6000) return; // jangan lawan user yang lagi muter scene manual
             var name = sectionViews[en.target.id];
-            if (name) { flyTo(name); setActiveViewBtn(name); }
+            if (name) { flyTo(name); }
           });
         }, { rootMargin: "-38% 0px -38% 0px" });
         Object.keys(sectionViews).forEach(function (id) {
@@ -1351,66 +1320,27 @@
         });
       }
 
-      /* ---------- toggles ---------- */
-      var btnRotate = document.getElementById("btn-rotate");
-      var btnWire = document.getElementById("btn-wire");
-      var btnSpark = document.getElementById("btn-spark");
-      /* Auto-rotate: ON secara default atas permintaan eksplisit pemilik
-         situs — SENGAJA tidak dimatikan oleh prefers-reduced-motion
-         (setting "hapus animasi" di HP pemilik sebelumnya membuat scene
-         terlihat diam). Saat user menyeret scene, putaran berhenti
+      /* ---------- jalan otomatis (panel tombol hero sudah dihapus) ---------- */
+      /* Atas permintaan pemilik situs, semua tombol di hero dibuang:
+         putar otomatis, percikan, dan petir selalu ON dengan setelan
+         default-nya, dan kamera tur sendiri bergantian ke tiap peralatan
+         (lihat TOUR_VIEWS). Saat user menyeret scene, putaran berhenti
          sementara lalu lanjut sendiri beberapa detik setelah dilepas. */
       var rotatePref = true;
       var rotateResumeTimer = null;
-      function setRotate(on) {
-        rotatePref = on;
-        controls.autoRotate = on;
-        if (rotateResumeTimer !== null) { clearTimeout(rotateResumeTimer); rotateResumeTimer = null; }
-        btnRotate.textContent = "Putar Otomatis: " + (on ? "ON" : "OFF");
-        btnRotate.classList.toggle("active", on);
-        btnRotate.setAttribute("aria-pressed", on ? "true" : "false");
-      }
-      btnRotate.addEventListener("click", function () { setRotate(!rotatePref); });
+      controls.autoRotate = true;
       controls.addEventListener("start", function () {
         if (rotateResumeTimer !== null) { clearTimeout(rotateResumeTimer); rotateResumeTimer = null; }
         if (rotatePref) controls.autoRotate = false; // jeda selama user menyeret
       });
       controls.addEventListener("end", function () {
+        lastUserDrag = performance.now(); // tur ikut jeda setelah user menggerakkan scene
         if (!rotatePref) return;
         rotateResumeTimer = setTimeout(function () {
           rotateResumeTimer = null;
           if (rotatePref) controls.autoRotate = true; // lanjut muter sendiri
         }, 2500);
       });
-      setRotate(true);
-      btnWire.addEventListener("click", function () {
-        var on = btnWire.getAttribute("aria-pressed") !== "true";
-        wireframeMats.forEach(function (m) { m.wireframe = on; });
-        btnWire.textContent = "Mode Kerangka: " + (on ? "ON" : "OFF");
-        btnWire.classList.toggle("active", on);
-        btnWire.setAttribute("aria-pressed", on ? "true" : "false");
-      });
-      btnSpark.addEventListener("click", function () {
-        var on = btnSpark.getAttribute("aria-pressed") !== "true";
-        sparks.visible = on;
-        btnSpark.textContent = "Percikan: " + (on ? "ON" : "OFF");
-        btnSpark.classList.toggle("active", on);
-        btnSpark.setAttribute("aria-pressed", on ? "true" : "false");
-      });
-      var btnBolt = document.getElementById("btn-bolt");
-      function setBolt(on) {
-        boltOn = on;
-        if (!on) {
-          bolt.active = false;
-          boltLines.forEach(function (l) { l.material.opacity = 0; });
-          boltFlash.intensity = 0;
-        }
-        btnBolt.textContent = "Petir: " + (on ? "ON" : "OFF");
-        btnBolt.classList.toggle("active", on);
-        btnBolt.setAttribute("aria-pressed", on ? "true" : "false");
-      }
-      btnBolt.addEventListener("click", function () { setBolt(!boltOn); });
-      setBolt(boltOn);
 
       /* ---------- waveform screen ---------- */
       var waveT = 0;
@@ -1469,6 +1399,19 @@
             camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, k);
             controls.target.lerpVectors(camAnim.fromTgt, camAnim.toTgt, k);
             if (camAnim.t >= 1) camAnim = null;
+          }
+
+          /* Tur otomatis: setelah diam beberapa detik di satu sudut,
+             terbang ke peralatan berikutnya. Jeda dulu kalau user baru
+             saja menyeret scene manual, dan hanya jalan selama hero
+             terlihat di layar. */
+          if (!camAnim && heroVisible && performance.now() - lastUserDrag > 6000) {
+            tourTimer += dt;
+            if (tourTimer >= TOUR_DWELL) {
+              tourTimer = 0;
+              tourIdx = (tourIdx + 1) % TOUR_VIEWS.length;
+              flyTo(TOUR_VIEWS[tourIdx]);
+            }
           }
 
           core.rotation.y += dt * (reduced ? 0.15 : 0.7);
