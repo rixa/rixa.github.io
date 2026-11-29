@@ -176,9 +176,11 @@
         height:100%;
         width:0%;
         position:relative;
+        overflow:hidden;
         background:repeating-linear-gradient(90deg, var(--green) 0 12px, #00945a 12px 24px);
+        background-size:24px 100%;
         transition:width 1.4s cubic-bezier(.22,.8,.3,1);
-        animation:barflow .45s linear infinite, fillpulse 1.5s ease-in-out infinite;
+        animation:barflow .5s linear infinite, fillpulse 1.5s ease-in-out infinite;
         box-shadow:0 0 12px rgba(0,255,153,.45), inset 0 0 6px rgba(0,0,0,.25);
       }
       @keyframes barflow{
@@ -189,20 +191,17 @@
         0%,100%{ box-shadow:0 0 8px rgba(0,255,153,.3), inset 0 0 6px rgba(0,0,0,.25); }
         50%{ box-shadow:0 0 18px rgba(0,255,153,.75), inset 0 0 6px rgba(0,0,0,.25); }
       }
-      .bar .fill::after{
-        content:"";
+      /* Kilau cahaya di dalam bar — digerakkan JS (requestAnimationFrame)
+         maju-mundur terus (ping-pong), jadi tidak bergantung pada animasi
+         CSS yang bisa dimatikan mode reduced-motion di HP. */
+      .bar .fill .shine{
         position:absolute;
-        top:0; bottom:0;
-        width:56px;
-        background:linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.75) 50%, rgba(255,255,255,0) 100%);
-        animation:barshine 1.5s linear infinite;
-      }
-      .skill:nth-child(2) .fill::after{ animation-delay:.35s; }
-      .skill:nth-child(3) .fill::after{ animation-delay:.7s; }
-      .skill:nth-child(4) .fill::after{ animation-delay:1.05s; }
-      @keyframes barshine{
-        0%{ left:-70px; }
-        100%{ left:calc(100% + 24px); }
+        top:0; bottom:0; left:0;
+        width:38%;
+        background:linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.85) 50%, rgba(255,255,255,0) 100%);
+        transform:translateX(-120%);
+        will-change:transform;
+        pointer-events:none;
       }
       .bar .fill::before{
         content:"";
@@ -388,8 +387,11 @@
       }
       @media (prefers-reduced-motion: reduce){
         html{ scroll-behavior:auto; }
-        .bar .fill{ transition:none; animation:none; box-shadow:none; }
-        .bar .fill::after, .bar .fill::before{ animation:none; }
+        /* Bar keahlian SENGAJA tidak dibekukan di sini: pemilik situs
+           meminta eksplisit bar-nya beranimasi loop terus. Versi sebelumnya
+           membekukan bar persis karena blok ini (animation:none) saat HP
+           melaporkan prefers-reduced-motion. */
+        .bar .fill::before{ animation:none; }
         .hero-hud .dot, .alarm.red{ animation:none; }
       }
     </style>
@@ -448,19 +450,19 @@
         <div class="card" id="skill-card">
           <div class="skill">
             <div class="skill-head"><span>System Testing &amp; Validation</span><span class="val">90%</span></div>
-            <div class="bar"><div class="fill" data-value="90"></div></div>
+            <div class="bar"><div class="fill" data-value="90"><span class="shine" aria-hidden="true"></span></div></div>
           </div>
           <div class="skill">
             <div class="skill-head"><span>Process Automation</span><span class="val">85%</span></div>
-            <div class="bar"><div class="fill" data-value="85"></div></div>
+            <div class="bar"><div class="fill" data-value="85"><span class="shine" aria-hidden="true"></span></div></div>
           </div>
           <div class="skill">
             <div class="skill-head"><span>Digital &amp; Technical Research</span><span class="val">88%</span></div>
-            <div class="bar"><div class="fill" data-value="88"></div></div>
+            <div class="bar"><div class="fill" data-value="88"><span class="shine" aria-hidden="true"></span></div></div>
           </div>
           <div class="skill">
             <div class="skill-head"><span>Analytical Problem Solving</span><span class="val">80%</span></div>
-            <div class="bar"><div class="fill" data-value="80"></div></div>
+            <div class="bar"><div class="fill" data-value="80"><span class="shine" aria-hidden="true"></span></div></div>
           </div>
         </div>
       </section>
@@ -630,15 +632,34 @@
         fills.forEach(function (f) { f.style.width = "0%"; });
         counters.forEach(function (c) { c.textContent = "0%"; });
       }
+      /* Loop kilau maju-mundur (ping-pong) via rAF + transform.
+         Sengaja digerakkan JS, bukan animasi CSS: mode reduced-motion di HP
+         (pengaturan "hapus animasi") mematikan animasi CSS bar di versi
+         sebelumnya sampai bar terlihat diam total. Loop ini hanya jalan
+         selama kartu keahlian terlihat di layar, jadi tetap ringan. */
+      var shineEls = skillCard.querySelectorAll(".fill .shine");
+      var shineRaf = null;
+      function shineFrame(now) {
+        var t = now / 1000;
+        shineEls.forEach(function (s, i) {
+          var p = (Math.sin(t * 1.6 + i * 1.15) + 1) / 2; // 0→1→0 : maju lalu mundur
+          s.style.transform = "translateX(" + (-120 + 390 * p).toFixed(1) + "%)";
+        });
+        shineRaf = requestAnimationFrame(shineFrame);
+      }
+      function startShine() { if (shineRaf === null) shineRaf = requestAnimationFrame(shineFrame); }
+      function stopShine() {
+        if (shineRaf !== null) { cancelAnimationFrame(shineRaf); shineRaf = null; }
+      }
       if ("IntersectionObserver" in window) {
         var io = new IntersectionObserver(function (entries) {
           entries.forEach(function (en) {
-            if (en.isIntersecting) { animateBars(); }
-            else if (!reduced) { resetBars(); }
+            if (en.isIntersecting) { animateBars(); startShine(); }
+            else { stopShine(); if (!reduced) resetBars(); }
           });
         }, { threshold: 0.2 });
         io.observe(skillCard);
-      } else { animateBars(); }
+      } else { animateBars(); startShine(); }
 
       /* ================= CALCULATORS ================= */
       function num(id) {
@@ -697,6 +718,7 @@
         scLadder.textContent = pumpOn ? "PLC: --| |----(ON)--" : "PLC: --|/|----(OFF)--";
       });
       setInterval(function () {
+        if (document.hidden) return;
         if (pumpOn) {
           flow = Math.min(flow + Math.random() * 8, 100);
           tank = Math.min(tank + flow * 0.02, 100);
@@ -803,7 +825,7 @@
       camera.position.set(19, 11, 23);
 
       var renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -830,7 +852,7 @@
       var key = new THREE.DirectionalLight(0xd8ffe9, 1.6);
       key.position.set(18, 26, 14);
       key.castShadow = true;
-      key.shadow.mapSize.set(2048, 2048);
+      key.shadow.mapSize.set(1024, 1024);
       key.shadow.camera.left = -30; key.shadow.camera.right = 30;
       key.shadow.camera.top = 30; key.shadow.camera.bottom = -30;
       key.shadow.camera.far = 80;
@@ -1117,7 +1139,7 @@
         g.fillRect(0, 0, 64, 64);
         return new THREE.CanvasTexture(cv);
       }
-      var SPARKS = 260;
+      var SPARKS = 130;
       var sparkGeo = new THREE.BufferGeometry();
       var sparkPos = new Float32Array(SPARKS * 3);
       var sparkVel = new Float32Array(SPARKS);
@@ -1396,7 +1418,7 @@
         scrTex.needsUpdate = true;
       }
       drawWave();
-      setInterval(drawWave, 120);
+      setInterval(function () { if (!document.hidden && heroVisible) drawWave(); }, 120);
 
       /* ---------- resize ---------- */
       function resize() {
@@ -1412,8 +1434,10 @@
       /* ---------- animate ---------- */
       var lastNow = performance.now();
       var elapsed = 0;
+      var rafId = null;
+      var heroVisible = true;
       function animate() {
-        requestAnimationFrame(animate);
+        rafId = requestAnimationFrame(animate);
         try {
           var now = performance.now();
           var dt = Math.min((now - lastNow) / 1000, 0.05);
@@ -1468,7 +1492,27 @@
           box.textContent = "Error render 3D: " + err.message;
         }
       }
-      animate();
+      /* Loop render dijeda total saat hero keluar layar / tab disembunyikan,
+         supaya GPU & baterai tidak kebuang buat scene yang tidak dilihat. */
+      function startLoop() {
+        if (rafId === null) { lastNow = performance.now(); rafId = requestAnimationFrame(animate); }
+      }
+      function stopLoop() {
+        if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+      }
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            heroVisible = en.isIntersecting;
+            if (heroVisible && !document.hidden) startLoop(); else stopLoop();
+          });
+        }, { threshold: 0.02 }).observe(container);
+      }
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) stopLoop();
+        else if (heroVisible) startLoop();
+      });
+      startLoop();
       }
       if (document.readyState !== "loading") {
         setTimeout(initScene, 60);
