@@ -176,26 +176,33 @@
         height:100%;
         width:0%;
         position:relative;
-        background:repeating-linear-gradient(90deg, var(--green) 0 10px, var(--green-dim) 10px 20px);
+        background:repeating-linear-gradient(90deg, var(--green) 0 12px, #00945a 12px 24px);
         transition:width 1.4s cubic-bezier(.22,.8,.3,1);
-        animation:barflow .8s linear infinite;
+        animation:barflow .45s linear infinite, fillpulse 1.5s ease-in-out infinite;
         box-shadow:0 0 12px rgba(0,255,153,.45), inset 0 0 6px rgba(0,0,0,.25);
       }
       @keyframes barflow{
         from{ background-position:0 0; }
-        to{ background-position:20px 0; }
+        to{ background-position:24px 0; }
+      }
+      @keyframes fillpulse{
+        0%,100%{ box-shadow:0 0 8px rgba(0,255,153,.3), inset 0 0 6px rgba(0,0,0,.25); }
+        50%{ box-shadow:0 0 18px rgba(0,255,153,.75), inset 0 0 6px rgba(0,0,0,.25); }
       }
       .bar .fill::after{
         content:"";
         position:absolute;
         top:0; bottom:0;
-        width:46px;
-        background:linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.55) 50%, rgba(255,255,255,0) 100%);
-        animation:barshine 2.2s ease-in-out infinite;
+        width:56px;
+        background:linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.75) 50%, rgba(255,255,255,0) 100%);
+        animation:barshine 1.5s linear infinite;
       }
+      .skill:nth-child(2) .fill::after{ animation-delay:.35s; }
+      .skill:nth-child(3) .fill::after{ animation-delay:.7s; }
+      .skill:nth-child(4) .fill::after{ animation-delay:1.05s; }
       @keyframes barshine{
-        0%{ left:-60px; }
-        55%, 100%{ left:calc(100% + 14px); }
+        0%{ left:-70px; }
+        100%{ left:calc(100% + 24px); }
       }
       .bar .fill::before{
         content:"";
@@ -568,7 +575,6 @@
 
       <footer>
         <span>© Riza Fauji — Interactive Electrical Portfolio</span>
-        <span>Versi aslinya tetap live di <a href="https://rixa.github.io/" target="_blank" rel="noopener">rixa.github.io</a></span>
       </footer>
     </main>
 
@@ -630,7 +636,7 @@
             if (en.isIntersecting) { animateBars(); }
             else if (!reduced) { resetBars(); }
           });
-        }, { threshold: 0.35 });
+        }, { threshold: 0.2 });
         io.observe(skillCard);
       } else { animateBars(); }
 
