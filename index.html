@@ -397,7 +397,7 @@
         <div class="prompt">user@riza:~$ ./portfolio --mode=3d</div>
         <h1>Riza <span class="at">Fauji</span></h1>
         <p class="role">Interactive Electrical Portfolio</p>
-        <p class="tagline">Electrical Engineering graduate — maintenance, safety compliance, system testing &amp; troubleshooting. Sekarang dalam bentuk 3D yang bisa diputar.</p>
+        <p class="tagline">Electrical Engineering graduate — maintenance, safety compliance, system testing &amp; troubleshooting.</p>
       </div>
 
       <div class="hero-hud">
@@ -418,6 +418,7 @@
           <button type="button" id="btn-rotate" class="active" aria-pressed="true">Putar Otomatis: ON</button>
           <button type="button" id="btn-wire" aria-pressed="false">Mode Kerangka: OFF</button>
           <button type="button" id="btn-spark" aria-pressed="true">Percikan: ON</button>
+          <button type="button" id="btn-bolt" class="active" aria-pressed="true">Petir: ON</button>
         </div>
         <p class="hint"><b>Seret</b> untuk memutar · <b>cubit / scroll</b> untuk zoom · klik tombol di atas untuk terbang ke tiap peralatan.</p>
       </div>
@@ -532,7 +533,6 @@
       </section>
       <section id="terminal">
         <h2>Terminal</h2>
-        <p class="sec-sub">// ciri khas situs aslinya, tetap dipertahankan</p>
         <div class="terminal">
           <div class="term-head"><span><b>user@riza</b>: ~/portfolio-3d</span><span>ketik <b>help</b> lalu Enter</span></div>
           <div id="term-out" aria-live="polite"></div>
@@ -1128,6 +1128,150 @@
       }));
       scene.add(sparks);
 
+      /* ---------- petir (lightning strikes & arcs) ---------- */
+      var boltOn = !reduced;
+      var boltGroup = new THREE.Group();
+      scene.add(boltGroup);
+      var boltFlash = new THREE.PointLight(0xcfe8ff, 0, 70, 1.5);
+      scene.add(boltFlash);
+      var boltLines = [];
+      for (var bli = 0; bli < 3; bli++) {
+        var bLine = new THREE.Line(
+          new THREE.BufferGeometry(),
+          new THREE.LineBasicMaterial({ color: bli === 0 ? 0xeafcff : 0x9fe8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })
+        );
+        bLine.frustumCulled = false;
+        boltGroup.add(bLine);
+        boltLines.push(bLine);
+      }
+      function jagged(from, to, segs, spread) {
+        var pts = [];
+        for (var ji = 0; ji <= segs; ji++) {
+          var jf = ji / segs;
+          var jp = from.clone().lerp(to, jf);
+          if (ji > 0 && ji < segs) {
+            jp.x += (Math.random() - 0.5) * spread;
+            jp.z += (Math.random() - 0.5) * spread;
+            jp.y += (Math.random() - 0.5) * spread * 0.35;
+          }
+          pts.push(jp);
+        }
+        return pts;
+      }
+      var bolt = { active: false, end: 0, next: 1.6, from: new THREE.Vector3(), to: new THREE.Vector3(), mid: new THREE.Vector3() };
+      function startStrike(t) {
+        var kind = Math.random();
+        if (kind < 0.5) {
+          // sambaran dari langit ke ujung menara transmisi
+          bolt.to.set(-10.5, 15.1, -4);
+          bolt.from.set(bolt.to.x + (Math.random() - 0.5) * 6, 27, bolt.to.z + (Math.random() - 0.5) * 6);
+        } else if (kind < 0.8) {
+          // lompatan busur listrik dari core energi ke bushing trafo
+          var bx = [-1, 0.5, 2][Math.floor(Math.random() * 3)];
+          bolt.from.set(0.5, 6.4, 1.5);
+          bolt.to.set(bx, 5.5, 1.5);
+        } else {
+          // busur antar ujung lengan atas menara
+          bolt.from.set(-12.45, 13.85, -4);
+          bolt.to.set(-8.55, 13.85, -4);
+        }
+        bolt.mid.copy(bolt.from).lerp(bolt.to, 0.45 + Math.random() * 0.2);
+        bolt.active = true;
+        bolt.end = t + 0.22 + Math.random() * 0.25;
+      }
+      function drawBolt() {
+        var spread = bolt.from.distanceTo(bolt.to) * 0.14;
+        boltLines[0].geometry.setFromPoints(jagged(bolt.from, bolt.to, 14, spread));
+        var b1end = bolt.mid.clone();
+        b1end.x += (Math.random() - 0.5) * 3;
+        b1end.y -= 1.5 + Math.random() * 2;
+        b1end.z += (Math.random() - 0.5) * 3;
+        boltLines[1].geometry.setFromPoints(jagged(bolt.mid, b1end, 6, 0.7));
+        var b2src = bolt.from.clone().lerp(bolt.to, 0.7);
+        var b2end = b2src.clone();
+        b2end.x += (Math.random() - 0.5) * 2.4;
+        b2end.y -= 1 + Math.random() * 1.6;
+        b2end.z += (Math.random() - 0.5) * 2.4;
+        boltLines[2].geometry.setFromPoints(jagged(b2src, b2end, 5, 0.5));
+      }
+      function updateBolt(t) {
+        if (!boltOn) { boltFlash.intensity = 0; return; }
+        if (!bolt.active && t >= bolt.next) startStrike(t);
+        if (bolt.active) {
+          if (t >= bolt.end) {
+            bolt.active = false;
+            bolt.next = t + 1.4 + Math.random() * 3.2;
+            boltLines.forEach(function (l) { l.material.opacity = 0; });
+            boltFlash.intensity = 0;
+          } else {
+            drawBolt();
+            var flick = 0.35 + Math.random() * 0.65;
+            boltLines[0].material.opacity = flick;
+            boltLines[1].material.opacity = flick * 0.7;
+            boltLines[2].material.opacity = flick * 0.55;
+            boltFlash.position.copy(bolt.from).lerp(bolt.to, 0.5);
+            boltFlash.intensity = 120 * flick;
+          }
+        }
+      }
+
+      /* ---------- papan peringatan K3 ---------- */
+      var signCv = document.createElement("canvas");
+      signCv.width = 512; signCv.height = 400;
+      var sgx = signCv.getContext("2d");
+      sgx.fillStyle = "#eef3ec";
+      sgx.fillRect(0, 0, 512, 400);
+      sgx.strokeStyle = "#101510";
+      sgx.lineWidth = 10;
+      sgx.strokeRect(5, 5, 502, 390);
+      // segitiga peringatan kuning
+      sgx.beginPath();
+      sgx.moveTo(256, 36); sgx.lineTo(356, 208); sgx.lineTo(156, 208); sgx.closePath();
+      sgx.fillStyle = "#ffc400";
+      sgx.fill();
+      sgx.lineWidth = 12;
+      sgx.strokeStyle = "#101510";
+      sgx.stroke();
+      // simbol petir di dalam segitiga
+      sgx.beginPath();
+      sgx.moveTo(268, 84); sgx.lineTo(228, 150); sgx.lineTo(254, 150); sgx.lineTo(238, 192);
+      sgx.lineTo(288, 128); sgx.lineTo(260, 128); sgx.lineTo(282, 84); sgx.closePath();
+      sgx.fillStyle = "#101510";
+      sgx.fill();
+      sgx.textAlign = "center";
+      sgx.fillStyle = "#101510";
+      sgx.font = "800 54px Arial, sans-serif";
+      sgx.fillText("AWAS", 256, 272);
+      sgx.font = "700 30px Arial, sans-serif";
+      sgx.fillText("TEGANGAN TINGGI 20 kV", 256, 312);
+      // pita hijau K3
+      sgx.fillStyle = "#0a7a3d";
+      sgx.fillRect(5, 332, 502, 63);
+      sgx.fillStyle = "#ffffff";
+      sgx.font = "800 29px Arial, sans-serif";
+      sgx.fillText("SAFETY FIRST · UTAMAKAN K3", 256, 374);
+      var signTex = new THREE.CanvasTexture(signCv);
+      var signGroup = new THREE.Group();
+      var boardBack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.5, 0.07), MAT.darkSteel);
+      boardBack.position.y = 2.1;
+      boardBack.castShadow = true;
+      signGroup.add(boardBack);
+      var boardFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.05, 2.38),
+        new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.55, metalness: 0.05 })
+      );
+      boardFace.position.set(0, 2.1, 0.045);
+      signGroup.add(boardFace);
+      [-1.25, 1.25].forEach(function (px) {
+        var post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 8), MAT.steel);
+        post.position.set(px, 0.8, -0.02);
+        post.castShadow = true;
+        signGroup.add(post);
+      });
+      signGroup.position.set(5.6, 0, 7.6);
+      signGroup.rotation.y = 0.55;
+      scene.add(signGroup);
+
       /* ---------- camera views ---------- */
       var VIEWS = {
         overview: { pos: [19, 11, 23], tgt: [0, 4.2, 0] },
@@ -1207,6 +1351,20 @@
         btnSpark.classList.toggle("active", on);
         btnSpark.setAttribute("aria-pressed", on ? "true" : "false");
       });
+      var btnBolt = document.getElementById("btn-bolt");
+      function setBolt(on) {
+        boltOn = on;
+        if (!on) {
+          bolt.active = false;
+          boltLines.forEach(function (l) { l.material.opacity = 0; });
+          boltFlash.intensity = 0;
+        }
+        btnBolt.textContent = "Petir: " + (on ? "ON" : "OFF");
+        btnBolt.classList.toggle("active", on);
+        btnBolt.setAttribute("aria-pressed", on ? "true" : "false");
+      }
+      btnBolt.addEventListener("click", function () { setBolt(!boltOn); });
+      setBolt(boltOn);
 
       /* ---------- waveform screen ---------- */
       var waveT = 0;
@@ -1293,6 +1451,8 @@
             }
             sparkGeo.attributes.position.needsUpdate = true;
           }
+
+          updateBolt(t);
 
           controls.update();
           renderer.render(scene, camera);
