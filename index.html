@@ -1543,7 +1543,8 @@
       var cx = W / 2, cy = H / 2, RX = 118, RY = 62, IRIS = 27, PUPIL = 11;
       var px = 0, py = 0, tx = 0, ty = 0;   /* offset bola mata: current / target */
       var lastMove = 0, frames = 0;
-      var nextBlink = performance.now() + 2500 + Math.random() * 2500, blinkStart = -1;
+      var nextBlink = performance.now() + 2500 + Math.random() * 1500, blinkStart = -1, doublePending = false;
+      var BLINK_DUR = 450, BLINK_CLOSE = 75, BLINK_HOLD = 300; /* tutup 75ms, tahan tertutup 300ms, buka 75ms */
       var glitchAt = performance.now() + 12000 + Math.random() * 6000, glitchUntil = 0;
       var lastFrame = 0, openNow = 1;
       var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1559,14 +1560,23 @@
       }, { passive:true });
       /* debug hook: window.__eye = {px, py, tx, ty, frames, open, blinking} */
       window.__eye = { px:0, py:0, tx:0, ty:0, frames:0, open:1, blinking:false };
-      function blinkAmount(now){
-        if(blinkStart < 0 || now < blinkStart || now > blinkStart + 200) return 0;
-        return Math.sin((now - blinkStart) / 200 * Math.PI); /* 0 -> 1 -> 0, kedip penuh ~200ms */
+      function blinkOpen(now){
+        if(blinkStart < 0) return 1;
+        var t = now - blinkStart;
+        if(t < 0 || t >= BLINK_DUR) return 1;
+        if(t < BLINK_CLOSE) return 1 - t / BLINK_CLOSE;                 /* kelopak turun */
+        if(t < BLINK_CLOSE + BLINK_HOLD) return 0;                      /* tertutup penuh 300ms */
+        return (t - BLINK_CLOSE - BLINK_HOLD) / (BLINK_DUR - BLINK_CLOSE - BLINK_HOLD); /* buka lagi */
       }
       function draw(now){
         if(now - lastFrame < 33) return;          /* ~30fps */
         lastFrame = now; frames++;
-        if(now >= nextBlink){ blinkStart = now; nextBlink = now + 2500 + Math.random() * 2500; }
+        if(now >= nextBlink){
+          blinkStart = now;
+          if(doublePending){ doublePending = false; nextBlink = now + 2500 + Math.random() * 1500; }
+          else if(Math.random() < 0.25){ doublePending = true; nextBlink = now + BLINK_DUR + 350; } /* kadang kedip 2x */
+          else { nextBlink = now + 2500 + Math.random() * 1500; }
+        }
         var glitching = false;
         if(now >= glitchAt){ glitchUntil = now + 90; glitchAt = now + 12000 + Math.random() * 8000; }
         if(now < glitchUntil) glitching = true;
@@ -1576,7 +1586,7 @@
           ty = Math.cos(now * 0.00063) * 7;
         }
         px += (tx - px) * 0.15; py += (ty - py) * 0.15;   /* lerp: halus tapi kelihatan */
-        var open = 1 - blinkAmount(now) * 0.95;
+        var open = blinkOpen(now);
         openNow = open;
         var ry = Math.max(RY * open, 2);
         ctx.clearRect(0, 0, W, H);
@@ -1615,10 +1625,19 @@
             ctx.fillText(ch2, x, y);
           }
         }
+        if(open < 0.1){ /* mata tertutup penuh: kelopak merah solid, bukan garis tipis */
+          ctx.fillStyle = '#ff2a2a';
+          for(var i = 0; i < COLS; i++){
+            var lx = (i + 0.5) * cw;
+            if(Math.abs(lx - cx) > RX) continue;
+            ctx.fillText('█', lx, cy - ch * 0.5);
+            ctx.fillText('█', lx, cy + ch * 0.5);
+          }
+        }
         window.__eye.px = px; window.__eye.py = py;
         window.__eye.tx = tx; window.__eye.ty = ty;
         window.__eye.frames = frames; window.__eye.open = open;
-        window.__eye.blinking = blinkStart >= 0 && now >= blinkStart && now <= blinkStart + 200;
+        window.__eye.blinking = blinkStart >= 0 && now >= blinkStart && now < blinkStart + BLINK_DUR;
       }
       function frame(now){
         draw(now);
