@@ -371,10 +371,10 @@
          pointer-events:none supaya tidak pernah menghalangi klik. */
       #ascii-eye{
         position:fixed; right:14px; bottom:14px; z-index:60;
-        width:220px; height:140px; pointer-events:none; opacity:.92;
+        width:280px; height:170px; pointer-events:none; opacity:.95;
       }
       @media (max-width:640px){
-        #ascii-eye{ width:150px; height:96px; right:8px; bottom:8px; }
+        #ascii-eye{ width:170px; height:110px; right:8px; bottom:8px; }
       }
 
       @media (max-width:640px){
@@ -1528,57 +1528,62 @@
       }
     })();
     </script>
-    <!-- TRIAL — ASCII eye: transparan, pupil ngikutin mouse, ngedip, glitch sesekali. -->
-    <canvas id="ascii-eye" width="220" height="140" aria-hidden="true"></canvas>
+    <!-- TRIAL — ASCII eye v2: transparan, bola mata + pupil ikut mouse, ngedip jelas, glitch sesekali. -->
+    <canvas id="ascii-eye" width="280" height="170" aria-hidden="true"></canvas>
     <script>
     (function(){
       var cv = document.getElementById('ascii-eye');
       if(!cv || !cv.getContext) return;
       var ctx = cv.getContext('2d');
-      var W = 220, H = 140;
+      var W = 280, H = 170;
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       cv.width = W * dpr; cv.height = H * dpr;
       ctx.scale(dpr, dpr);
-      var COLS = 44, ROWS = 20, cw = W / COLS, ch = H / ROWS;
-      var cx = W / 2, cy = H / 2, RX = 88, RY = 48, IRIS = 21, PUPIL = 8;
-      var px = 0, py = 0, tx = 0, ty = 0;   /* pupil offset: current / target */
-      var lastMove = 0;
+      var COLS = 56, ROWS = 24, cw = W / COLS, ch = H / ROWS;
+      var cx = W / 2, cy = H / 2, RX = 118, RY = 62, IRIS = 27, PUPIL = 11;
+      var px = 0, py = 0, tx = 0, ty = 0;   /* offset bola mata: current / target */
+      var lastMove = 0, frames = 0;
       var nextBlink = performance.now() + 2500 + Math.random() * 2500, blinkStart = -1;
       var glitchAt = performance.now() + 12000 + Math.random() * 6000, glitchUntil = 0;
-      var lastFrame = 0;
+      var lastFrame = 0, openNow = 1;
       var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       window.addEventListener('mousemove', function(e){
         var r = cv.getBoundingClientRect();
         var ex = r.left + r.width / 2, ey = r.top + r.height / 2;
         var dx = e.clientX - ex, dy = e.clientY - ey;
         var len = Math.hypot(dx, dy) || 1;
-        var s = Math.min(len / 300, 1);          /* makin jauh mouse, makin jauh lirik */
-        tx = (dx / len) * s * 11; ty = (dy / len) * s * 7;
+        /* lirik penuh ke arah mouse (dead zone 30px kalau mouse tepat di mata) */
+        var s = len < 30 ? 0 : 1;
+        tx = (dx / len) * s * 18; ty = (dy / len) * s * 12;
         lastMove = performance.now();
       }, { passive:true });
+      /* debug hook: window.__eye = {px, py, tx, ty, frames, open, blinking} */
+      window.__eye = { px:0, py:0, tx:0, ty:0, frames:0, open:1, blinking:false };
       function blinkAmount(now){
-        if(blinkStart < 0 || now < blinkStart || now > blinkStart + 160) return 0;
-        return Math.sin((now - blinkStart) / 160 * Math.PI); /* 0 -> 1 -> 0 */
+        if(blinkStart < 0 || now < blinkStart || now > blinkStart + 200) return 0;
+        return Math.sin((now - blinkStart) / 200 * Math.PI); /* 0 -> 1 -> 0, kedip penuh ~200ms */
       }
       function draw(now){
         if(now - lastFrame < 33) return;          /* ~30fps */
-        lastFrame = now;
-        if(now >= nextBlink){ blinkStart = now; nextBlink = now + 3000 + Math.random() * 3000; }
+        lastFrame = now; frames++;
+        if(now >= nextBlink){ blinkStart = now; nextBlink = now + 2500 + Math.random() * 2500; }
         var glitching = false;
         if(now >= glitchAt){ glitchUntil = now + 90; glitchAt = now + 12000 + Math.random() * 8000; }
         if(now < glitchUntil) glitching = true;
         /* idle: lirik pelan sendiri kalau mouse diam > 4 detik */
         if(now - lastMove > 4000){
-          tx = Math.sin(now * 0.0004) * 8;
-          ty = Math.cos(now * 0.00063) * 5;
+          tx = Math.sin(now * 0.0004) * 12;
+          ty = Math.cos(now * 0.00063) * 7;
         }
-        px += (tx - px) * 0.12; py += (ty - py) * 0.12;   /* lerp halus */
-        var open = 1 - blinkAmount(now) * 0.94;
+        px += (tx - px) * 0.15; py += (ty - py) * 0.15;   /* lerp: halus tapi kelihatan */
+        var open = 1 - blinkAmount(now) * 0.95;
+        openNow = open;
         var ry = Math.max(RY * open, 2);
         ctx.clearRect(0, 0, W, H);
-        ctx.font = 'bold 7px monospace';
+        ctx.font = 'bold 8px monospace';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        var pcx = cx + px, pcy = cy + py;
+        /* bola mata (iris + pupil) ikut mouse; sklera tetap */
+        var bx = cx + px, by = cy + py;
         for(var j = 0; j < ROWS; j++){
           var y = (j + 0.5) * ch;
           var shift = (glitching && j % 4 === 0) ? (Math.random() < 0.5 ? -6 : 6) : 0;
@@ -1587,25 +1592,33 @@
             var exn = (x - cx) / RX, eyn = (y - cy) / ry;
             var d = exn * exn + eyn * eyn;
             if(d > 1) continue;                       /* luar mata: transparan */
-            var dxp = x - pcx, dyp = y - pcy;
+            /* jarak ke pusat bola mata (yang bergerak) */
+            var dxp = x - bx, dyp = y - by;
             var dp = Math.hypot(dxp, dyp);
+            var ang = Math.atan2(dyp, dxp);
             var ch2, col;
-            if(dp < PUPIL){ ch2 = '█'; col = '#0a0000'; }            /* pupil */
-            else if(dp < IRIS){                                        /* iris */
-              ch2 = ['▓','▒','█'][(i + j) % 3];
-              col = dp < IRIS * 0.6 ? '#ff2a2a' : '#c1121f';
-            } else if(d > 0.9){ ch2 = '█'; col = '#7a0d0d'; }         /* outline */
-            else {                                                      /* sclera */
-              ch2 = (j % 3 === 0) ? '·' : '░';
-              col = d > 0.6 ? '#4d0505' : '#2a0202';
+            if(dp < PUPIL){ ch2 = '█'; col = '#000000'; }            /* pupil hitam pekat */
+            else if(dp < IRIS){                                        /* iris: garis radial merah terang */
+              var ray = Math.floor((ang / Math.PI * 8 + dp * 0.6) % 3 + 3) % 3;
+              ch2 = ['█','▓','▒'][ray];
+              col = dp < IRIS * 0.55 ? '#ff3b30' : (ray === 0 ? '#ff1f1f' : '#d8111b');
+            } else if(d > 0.92){ ch2 = '█'; col = '#ff2a2a'; }        /* outline kelopak, merah terang */
+            else {                                                      /* sklera: gradasi 3D, terang di tengah */
+              var shade = d < 0.35 ? 0 : (d < 0.65 ? 1 : 2);
+              ch2 = ['░','▒','·'][shade];
+              col = ['#7a1a1a', '#4d0d0d', '#220404'][shade];
             }
             if(glitching && Math.random() < 0.06){ ch2 = '▓'; col = '#ff5555'; }
-            /* kilau kecil di pupil */
-            if(Math.hypot(x - (pcx - 4), y - (pcy - 4)) < 3){ ch2 = '·'; col = '#ff8080'; }
+            /* kilau putih di pupil — bikin mata kelihatan "hidup" */
+            if(Math.hypot(x - (bx - 5), y - (by - 5)) < 4){ ch2 = '●'; col = '#ffb3b3'; }
             ctx.fillStyle = col;
             ctx.fillText(ch2, x, y);
           }
         }
+        window.__eye.px = px; window.__eye.py = py;
+        window.__eye.tx = tx; window.__eye.ty = ty;
+        window.__eye.frames = frames; window.__eye.open = open;
+        window.__eye.blinking = blinkStart >= 0 && now >= blinkStart && now <= blinkStart + 200;
       }
       function frame(now){
         draw(now);
