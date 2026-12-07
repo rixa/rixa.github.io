@@ -503,6 +503,29 @@
             </div>
           </div>
 
+          <div style="grid-column: 1 / -1;">
+            <h3 style="margin: 18px 0 4px;">My Projects</h3>
+            <p class="sec-sub" style="margin: 0 0 6px;">// trainer interaktif yang saya bangun — PLC, VFD &amp; wiring diagram</p>
+          </div>
+
+          <div class="card tool">
+            <h3>PLC Trainer — Mitsubishi Style</h3>
+            <p class="desc">Belajar ladder logic GX Developer/GX Works: seal-in, timer, Star-Delta, Mode Bebas + simulasi motor/lampu/konveyor.</p>
+            <a class="tool-link" href="https://rixa.github.io/plc-trainer-mitsubishi/" target="_blank" rel="noopener">Buka PLC Trainer <span aria-hidden="true">→</span></a>
+          </div>
+
+          <div class="card tool">
+            <h3>VFD Trainer — Siemens SINAMICS V20</h3>
+            <p class="desc">Belajar inverter: atur frekuensi 0–50 Hz, RPM motor, parameter P1080/P1120, trip overload.</p>
+            <a class="tool-link" href="https://rixa.github.io/vfd-trainer-sinamics/" target="_blank" rel="noopener">Buka VFD Trainer <span aria-hidden="true">→</span></a>
+          </div>
+
+          <div class="card tool">
+            <h3>Wiring Diagram Trainer — Panel &amp; Motor 3 Fasa</h3>
+            <p class="desc">Gambar rangkaian DOL, Star-Delta &amp; Forward-Reverse dengan simbol IEC, lalu simulasikan — motor muter, lampu kedip.</p>
+            <a class="tool-link" href="https://rixa.github.io/wiring-diagram-trainer/" target="_blank" rel="noopener">Buka Wiring Trainer <span aria-hidden="true">→</span></a>
+          </div>
+
           <div class="card tool" style="grid-column: 1 / -1;">
             <h3>K3 Document Generator</h3>
             <p class="desc">Generator dokumen K3 dari situs aslinya — buat HIRADC, JSA, dan Permit to Work langsung dari browser, siap diisi dan dicetak.</p>
@@ -526,6 +549,7 @@
           <button type="button" data-cmd="skills">skills</button>
           <button type="button" data-cmd="tools">tools</button>
           <button type="button" data-cmd="contact">contact</button>
+          <button type="button" data-cmd="projects">projects</button>
           <button type="button" data-cmd="clear">clear</button>
         </div>
       </section>
@@ -731,6 +755,7 @@
             print("  tools    — daftar electrical tools");
             print("  contact  — tautan kontak");
             print("  k3       — buka K3 Document Generator");
+            print("  projects — daftar trainer interaktif (PLC · VFD · Wiring)");
             print("  clear    — bersihkan terminal");
             break;
           case "about":
@@ -761,13 +786,21 @@
             print("Membuka K3 Document Generator (HIRADC · JSA · Permit)…");
             window.open("https://rixa.github.io/k3-doc-generator/", "_blank", "noopener");
             break;
+          case "projects":
+            print("My Projects — trainer interaktif:", "dim");
+            print("  PLC Trainer    — rixa.github.io/plc-trainer-mitsubishi/");
+            print("  VFD Trainer    — rixa.github.io/vfd-trainer-sinamics/");
+            print("  Wiring Trainer — rixa.github.io/wiring-diagram-trainer/");
+            print("Semua ada di bagian My Projects di halaman ini — scroll sedikit ke atas.");
+            document.getElementById("tools").scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+            break;
           case "clear":
             termOut.innerHTML = "";
             break;
           case "":
             break;
           default:
-            print("Perintah tidak ditemukan. Coba: help | about | skills | tools | contact | k3 | clear", "dim");
+            print("Perintah tidak ditemukan. Coba: help | about | skills | tools | contact | k3 | projects | clear", "dim");
         }
       }
       print("Selamat datang di terminal portofolio Riza Fauji — edisi 3D.", "dim");
