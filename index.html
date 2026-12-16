@@ -211,6 +211,15 @@
         grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));
         gap:16px;
       }
+      .projects-grid{
+        grid-column:1 / -1;
+        display:grid;
+        grid-template-columns:repeat(2, minmax(0, 1fr));
+        gap:16px;
+      }
+      @media (max-width:640px){
+        .projects-grid{ grid-template-columns:1fr; }
+      }
       .tool h3{ margin:0 0 4px; font-size:16.5px; letter-spacing:.03em; text-transform:uppercase; color:var(--green); font-weight:700; text-shadow:0 0 10px rgba(0,255,153,.25); }
       .tool p.desc{ margin:0 0 14px; font-size:13px; line-height:1.6; color:var(--muted); }
       .tool-link{
@@ -507,10 +516,17 @@
             <h3 style="margin: 18px 0 4px;">My Projects</h3>
           </div>
 
+          <div class="projects-grid">
           <div class="card tool">
             <h3>PLC Trainer — Mitsubishi Style</h3>
             <p class="desc">Ladder logic GX Developer/GX Works: seal-in, timer, Star-Delta, Mode Bebas + simulasi motor/lampu/konveyor.</p>
-            <a class="tool-link" href="https://rixa.github.io/plc-trainer-mitsubishi/" target="_blank" rel="noopener">Buka PLC Trainer <span aria-hidden="true">→</span></a>
+            <a class="tool-link" href="https://rixa.github.io/plc-trainer-mitsubishi/" target="_blank" rel="noopener">Buka PLC Mitsubishi <span aria-hidden="true">→</span></a>
+          </div>
+
+          <div class="card tool">
+            <h3>PLC Trainer — Siemens Style</h3>
+            <p class="desc">Ladder LAD gaya TIA Portal untuk SIMATIC S7-1200: alamat I/Q/M, Network, PLC Tags, timer TON/TOF/TP, counter CTU, dan editor Mode Bebas.</p>
+            <a class="tool-link" href="https://rixa.github.io/plc-trainer-siemens/" target="_blank" rel="noopener">Buka PLC Siemens <span aria-hidden="true">→</span></a>
           </div>
 
           <div class="card tool">
@@ -529,6 +545,7 @@
             <h3>K3 Document Generator</h3>
             <p class="desc">Generator dokumen K3 dari situs aslinya — buat HIRADC, JSA, dan Permit to Work langsung dari browser, siap diisi dan dicetak.</p>
             <a class="tool-link" href="https://rixa.github.io/k3-doc-generator/" target="_blank" rel="noopener">Buka K3 Document Generator <span aria-hidden="true">→</span></a>
+          </div>
           </div>
 
         </div>
@@ -754,7 +771,7 @@
             print("  tools    — daftar electrical tools");
             print("  contact  — tautan kontak");
             print("  k3       — buka K3 Document Generator");
-            print("  projects — daftar trainer interaktif (PLC · VFD · Motor Control)");
+            print("  projects — daftar trainer interaktif (PLC Mitsubishi · PLC Siemens · VFD · Motor Control)");
             print("  clear    — bersihkan terminal");
             break;
           case "about":
@@ -787,7 +804,8 @@
             break;
           case "projects":
             print("My Projects — trainer interaktif:", "dim");
-            print("  PLC Trainer    — rixa.github.io/plc-trainer-mitsubishi/");
+            print("  PLC Mitsubishi — rixa.github.io/plc-trainer-mitsubishi/");
+            print("  PLC Siemens    — rixa.github.io/plc-trainer-siemens/");
             print("  VFD Trainer    — rixa.github.io/vfd-trainer-sinamics/");
             print("  Motor Control Simulator — rixa.github.io/rangkaian-motor-trainer/");
             print("Semua ada di bagian My Projects di halaman ini — scroll sedikit ke atas.");
